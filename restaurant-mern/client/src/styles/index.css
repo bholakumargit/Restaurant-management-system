@@ -1706,3 +1706,340 @@ a.nav-link {
     padding: 0;
   }
 }
+
+/* Menu, MyShift, Staff Roster, People & Data Tables */
+.menu-page,
+.my-shift-page,
+.staff-page,
+.staff-subpage {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.menu-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.menu-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.menu-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+.menu-row.is-archived,
+tr.is-archived {
+  opacity: 0.55;
+}
+
+.menu-row-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.menu-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+}
+
+.menu-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.season-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(46, 139, 87, 0.14);
+  color: var(--status-available);
+}
+
+.unavail-reason {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* Toggle Switch */
+.switch-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: var(--touch-min);
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.switch-input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.switch-track {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--border);
+  transition: background-color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.switch-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.15s ease;
+}
+
+.switch-input:checked + .switch-track {
+  background: var(--status-available);
+}
+
+.switch-input:checked + .switch-track::after {
+  transform: translateX(18px);
+}
+
+/* Shift Cards */
+.shift-cards,
+.upcoming-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.shift-card {
+  padding: 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.shift-card-head,
+.upcoming-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.upcoming-row {
+  padding: 0.7rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+.shift-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.75rem;
+}
+
+.shift-metrics > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.btn-lg {
+  min-height: 52px;
+  font-size: 1rem;
+}
+
+.shift-status-pill {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.shift-status-pill.status-scheduled { color: var(--status-cleaning); }
+.shift-status-pill.status-present { color: var(--status-available); }
+.shift-status-pill.status-absent { color: var(--danger); }
+.shift-status-pill.status-leave { color: var(--status-dirty); }
+
+/* Data Tables & Roster Grid */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.data-table th {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.roster-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.compact-select {
+  min-height: var(--touch-min);
+  padding: 0.45rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.inline-field input {
+  min-height: var(--touch-min);
+  padding: 0.35rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.roster-cell {
+  min-width: 120px;
+  vertical-align: top;
+}
+
+.roster-cell-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.shift-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0.35rem 0.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.78rem;
+  text-align: left;
+}
+
+.shift-pill.status-scheduled { border-left: 3px solid var(--status-cleaning); }
+.shift-pill.status-present { border-left: 3px solid var(--status-available); }
+.shift-pill.status-absent { border-left: 3px solid var(--danger); }
+.shift-pill.status-leave { border-left: 3px solid var(--status-dirty); }
+
+.roster-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  border-radius: 6px;
+  border: 1px dashed var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.roster-add-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.bulk-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.skipped-list {
+  margin: 0.35rem 0 0 1.1rem;
+  font-size: 0.85rem;
+  color: var(--danger);
+}
+
+.role-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.role-group h4 {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  margin-bottom: 0.35rem;
+}
+
+.capitalize {
+  text-transform: capitalize;
+}

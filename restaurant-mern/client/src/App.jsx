@@ -9,8 +9,11 @@ import ComingSoon from './pages/ComingSoon.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Kitchen from './pages/Kitchen.jsx';
 import Login from './pages/Login.jsx';
+import Menu from './pages/Menu.jsx';
+import MyShift from './pages/MyShift.jsx';
 import OrderDetail from './pages/OrderDetail.jsx';
 import Orders from './pages/Orders.jsx';
+import Staff from './pages/Staff.jsx';
 import Tables from './pages/Tables.jsx';
 
 function HomeRedirect() {
@@ -93,7 +96,7 @@ export default function App() {
           path="/menu"
           element={
             <ProtectedRoute roles={rolesFor('/menu')}>
-              <ComingSoon />
+              <Menu />
             </ProtectedRoute>
           }
         />
@@ -101,7 +104,7 @@ export default function App() {
           path="/staff"
           element={
             <ProtectedRoute roles={rolesFor('/staff')}>
-              <ComingSoon />
+              <Staff />
             </ProtectedRoute>
           }
         />
@@ -117,7 +120,7 @@ export default function App() {
           path="/my-shift"
           element={
             <ProtectedRoute roles={rolesFor('/my-shift')}>
-              <ComingSoon />
+              <MyShift />
             </ProtectedRoute>
           }
         />

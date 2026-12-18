@@ -24,6 +24,7 @@ router.get('/grouped', getGroupedMenu);
 router.get('/grouped-by-subCategory', getGroupedMenu);
 router.get('/seasonal-active', getSeasonalActive);
 router.get('/seasonal-upcoming', authorize('admin', 'manager'), getSeasonalUpcoming);
+router.get('/seasonal/upcoming', authorize('admin', 'manager'), getSeasonalUpcoming);
 
 router.get('/', listMenuItems);
 router.post('/', authorize('admin', 'manager'), createMenuItem);

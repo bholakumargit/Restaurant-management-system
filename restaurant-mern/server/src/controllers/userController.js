@@ -82,34 +82,34 @@ export async function updateUser(req, res) {
     return res.status(404).json({ error: 'User not found' });
   }
 
+  const isSelf = user._id.equals(req.user._id);
+  const { password: _ignoredPassword, ...updates } = req.body || {};
+
   if (ELEVATED_ROLES.has(user.role) && req.user.role !== 'admin') {
     return res.status(403).json({
       error: 'Forbidden: only admins can modify admin or manager accounts',
     });
   }
 
-  const { name, email, password, role, phone, specialty, salary, isActive } = req.body;
-
-  if (role !== undefined) {
-    if (!USER_ROLES.includes(role)) {
-      return res.status(400).json({ error: `Invalid role: ${role}` });
+  if (updates.role !== undefined) {
+    if (!USER_ROLES.includes(updates.role)) {
+      return res.status(400).json({ error: `Invalid role: ${updates.role}` });
     }
-    if (ELEVATED_ROLES.has(role) && req.user.role !== 'admin') {
+    if (isSelf && updates.role !== user.role) {
+      return res.status(400).json({ error: 'You cannot change your own role' });
+    }
+    if (ELEVATED_ROLES.has(updates.role) && req.user.role !== 'admin') {
       return res.status(403).json({
         error: 'Forbidden: only admins can assign admin or manager roles',
       });
     }
-    user.role = role;
   }
 
-  if (name !== undefined) user.name = name;
-  if (email !== undefined) user.email = email;
-  if (password !== undefined) user.password = password;
-  if (phone !== undefined) user.phone = phone;
-  if (specialty !== undefined) user.specialty = specialty;
-  if (salary !== undefined) user.salary = salary;
-  if (isActive !== undefined) user.isActive = isActive;
+  if (isSelf && updates.isActive === false) {
+    return res.status(400).json({ error: 'You cannot deactivate your own account' });
+  }
 
+  user.set(updates);
   await user.save();
 
   return res.status(200).json({ user: sanitizeUser(user) });
@@ -138,4 +138,24 @@ export async function deactivateUser(req, res) {
     message: 'User deactivated successfully',
     user: sanitizeUser(user),
   });
+}
+
+export async function resetPassword(req, res) {
+  const { newPassword } = req.body || {};
+
+  if (!newPassword || String(newPassword).length < 8) {
+    return res.status(400).json({
+      error: 'newPassword must be at least 8 characters long',
+    });
+  }
+
+  const user = await User.findById(req.params.id).select('+password');
+  if (!user) {
+    return res.status(404).json({ error: 'User not found' });
+  }
+
+  user.password = String(newPassword);
+  await user.save();
+
+  return res.status(200).json({ message: 'Password reset successfully' });
 }

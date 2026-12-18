@@ -7,6 +7,7 @@ const router = Router();
 router.use(protect, authorize('admin', 'manager'));
 
 router.get('/attendance-report', attendanceReport);
+router.get('/attendance', attendanceReport);
 router.get('/workload', workload);
 
 export default router;
