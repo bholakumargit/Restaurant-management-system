@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { generateBill } from '../controllers/billController.js';
 import {
   addItems,
   assignChef,
@@ -37,6 +38,14 @@ router.patch(
   '/:id/items/:itemId/status',
   authorize('chef', 'waiter', 'manager', 'admin'),
   updateItemStatus
+);
+router.post(
+  '/:id/bill',
+  authorize('cashier', 'manager', 'admin'),
+  (req, res, next) => {
+    req.body = { ...req.body, orderId: req.params.id };
+    return generateBill(req, res, next);
+  }
 );
 router.patch('/:id/cancel', authorize('waiter', 'manager', 'admin'), cancelOrder);
 router.delete('/:id', authorize('waiter', 'manager', 'admin'), cancelOrder);

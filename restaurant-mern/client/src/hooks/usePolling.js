@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorMessage } from '../api.js';
 
-export default function usePolling(fetcher, intervalSeconds = 10) {
+export default function usePolling(fetcher, intervalSeconds = 10, deps = []) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -33,6 +33,9 @@ export default function usePolling(fetcher, intervalSeconds = 10) {
 
   useEffect(() => {
     mountedRef.current = true;
+    setData(null);
+    setError('');
+    setLoading(true);
     reload();
 
     const intervalMs = Math.max(1000, intervalSeconds * 1000);
@@ -55,7 +58,8 @@ export default function usePolling(fetcher, intervalSeconds = 10) {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [intervalSeconds, reload]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intervalSeconds, reload, ...deps]);
 
   return { data, error, loading, updatedAt, reload };
 }

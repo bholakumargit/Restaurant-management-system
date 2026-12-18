@@ -3,10 +3,14 @@ import Layout from './components/Layout.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { homeFor, rolesFor } from './config/navigation.js';
 import { useAuth } from './context/AuthContext.jsx';
+import Billing from './pages/Billing.jsx';
 import Cleaning from './pages/Cleaning.jsx';
 import ComingSoon from './pages/ComingSoon.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import Kitchen from './pages/Kitchen.jsx';
 import Login from './pages/Login.jsx';
+import OrderDetail from './pages/OrderDetail.jsx';
+import Orders from './pages/Orders.jsx';
 import Tables from './pages/Tables.jsx';
 
 function HomeRedirect() {
@@ -49,7 +53,7 @@ export default function App() {
           path="/orders"
           element={
             <ProtectedRoute roles={rolesFor('/orders')}>
-              <ComingSoon />
+              <Orders />
             </ProtectedRoute>
           }
         />
@@ -57,7 +61,7 @@ export default function App() {
           path="/orders/:id"
           element={
             <ProtectedRoute roles={rolesFor('/orders')}>
-              <ComingSoon />
+              <OrderDetail />
             </ProtectedRoute>
           }
         />
@@ -65,7 +69,7 @@ export default function App() {
           path="/kitchen"
           element={
             <ProtectedRoute roles={rolesFor('/kitchen')}>
-              <ComingSoon />
+              <Kitchen />
             </ProtectedRoute>
           }
         />
@@ -73,7 +77,7 @@ export default function App() {
           path="/billing"
           element={
             <ProtectedRoute roles={rolesFor('/billing')}>
-              <ComingSoon />
+              <Billing />
             </ProtectedRoute>
           }
         />
