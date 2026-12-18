@@ -2,13 +2,14 @@ import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { calculateBillTotals } from '../config/rates.js';
+import { calculateBill } from './billing.js';
 import Bill from '../models/Bill.js';
 import MenuItem from '../models/MenuItem.js';
 import Order from '../models/Order.js';
 import Shift from '../models/Shift.js';
 import Table from '../models/Table.js';
 import User from '../models/User.js';
+import { buildTimes } from './shiftTime.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
@@ -65,18 +66,39 @@ function addDays(baseDate, deltaDays) {
   return d;
 }
 
-function distributeOrderCountsAcross60Days(rng, totalOrders = 200, referenceDate = new Date()) {
+function isItemInSeasonAt(item, date) {
+  return Boolean(
+    item.isSeasonal &&
+      item.seasonStart &&
+      item.seasonEnd &&
+      date >= item.seasonStart &&
+      date <= item.seasonEnd
+  );
+}
+
+function distributeOrderCountsAcross12Weeks(
+  rng,
+  { totalOrders = 460, referenceDate = new Date(), seasonalWindows = [] } = {}
+) {
   const days = [];
   let totalWeight = 0;
 
-  for (let offset = 59; offset >= 0; offset -= 1) {
+  for (let offset = 83; offset >= 0; offset -= 1) {
     const dayDate = addDays(referenceDate, -offset);
     dayDate.setHours(0, 0, 0, 0);
     const dayOfWeek = dayDate.getDay(); // 0=Sun, 5=Fri, 6=Sat
 
     let weight = 1.0;
-    if (dayOfWeek === 5) weight = 1.45;
-    if (dayOfWeek === 0 || dayOfWeek === 6) weight = 2.3;
+    if (dayOfWeek === 5) weight = 1.2;
+    if (dayOfWeek === 0 || dayOfWeek === 6) weight = 1.6;
+
+    const midDay = new Date(dayDate.getTime() + 12 * 3600000);
+    const inSeasonalWindow = seasonalWindows.some(
+      (w) => midDay >= w.start && midDay <= w.end
+    );
+    if (inSeasonalWindow) {
+      weight *= 1.15;
+    }
 
     days.push({ dayDate, weight, count: 0 });
     totalWeight += weight;
@@ -88,7 +110,6 @@ function distributeOrderCountsAcross60Days(rng, totalOrders = 200, referenceDate
     assigned += day.count;
   }
 
-  // Distribute remaining orders weighted toward weekends/peaks
   while (assigned < totalOrders) {
     let pick = rng() * totalWeight;
     for (const day of days) {
@@ -363,10 +384,18 @@ export async function seedDatabase({ mongoUri = process.env.MONGO_URI } = {}) {
 
     const foodItems = menuItems.filter((item) => item.category === 'food');
     const beverageItems = menuItems.filter((item) => item.category === 'beverage');
+    const seasonalWindows = menuItems
+      .filter((item) => item.isSeasonal && item.seasonStart && item.seasonEnd)
+      .map((item) => ({ start: item.seasonStart, end: item.seasonEnd }));
 
     const rng = createRng(20261216);
-    const daySchedule = distributeOrderCountsAcross60Days(rng, 200, now);
+    const daySchedule = distributeOrderCountsAcross12Weeks(rng, {
+      totalOrders: 460,
+      referenceDate: now,
+      seasonalWindows,
+    });
     const paymentMethods = ['card', 'cash', 'upi', 'card'];
+    const tableById = new Map(tables.map((t) => [t._id.toString(), t]));
 
     const orderPayloads = [];
     for (const { dayDate, count } of daySchedule) {
@@ -374,7 +403,7 @@ export async function seedDatabase({ mongoUri = process.env.MONGO_URI } = {}) {
         const table = pickRandom(rng, tables);
         const partySize = randomInt(rng, 1, table.capacity);
         const seatedAt = pickOrderTimeOnDay(rng, dayDate);
-        const stayMinutes = randomInt(rng, 35, 80);
+        const stayMinutes = randomInt(rng, 45, 90);
         const settledAt = new Date(seatedAt.getTime() + stayMinutes * 60 * 1000);
 
         const items = [];
@@ -383,27 +412,35 @@ export async function seedDatabase({ mongoUri = process.env.MONGO_URI } = {}) {
 
         for (let f = 0; f < foodCount; f += 1) {
           const item = pickRandom(rng, foodItems);
+          const inSeason = isItemInSeasonAt(item, seatedAt);
           items.push({
             menuItem: item._id,
             name: item.name,
             category: item.category,
-            price: item.currentPrice,
+            price: inSeason ? item.seasonalPrice : item.basePrice,
             quantity: randomInt(rng, 1, 2),
             status: 'served',
+            seasonal: inSeason,
             chef: byRole.chef._id,
+            addedAt: seatedAt,
+            servedAt: settledAt,
           });
         }
 
         for (let b = 0; b < bevCount; b += 1) {
           const item = pickRandom(rng, beverageItems);
+          const inSeason = isItemInSeasonAt(item, seatedAt);
           items.push({
             menuItem: item._id,
             name: item.name,
             category: item.category,
-            price: item.currentPrice,
+            price: inSeason ? item.seasonalPrice : item.basePrice,
             quantity: randomInt(rng, 1, 2),
             status: 'served',
+            seasonal: inSeason,
             chef: byRole.chef._id,
+            addedAt: seatedAt,
+            servedAt: settledAt,
           });
         }
 
@@ -423,25 +460,26 @@ export async function seedDatabase({ mongoUri = process.env.MONGO_URI } = {}) {
     const insertedOrders = await Order.insertMany(orderPayloads);
 
     const billPayloads = insertedOrders.map((order, idx) => {
-      let foodSubtotal = 0;
-      let beverageSubtotal = 0;
-
-      for (const item of order.items) {
-        const lineTotal = item.price * item.quantity;
-        if (item.category === 'food') {
-          foodSubtotal += lineTotal;
-        } else {
-          beverageSubtotal += lineTotal;
-        }
-      }
-
-      const discount = idx % 10 === 0 ? 5 : 0;
-      const totals = calculateBillTotals({ foodSubtotal, beverageSubtotal, discount });
+      const discountAmount = idx % 10 === 0 ? 5 : 0;
+      const calc = calculateBill(order.items, { discountAmount });
+      const table = tableById.get(order.table.toString());
 
       return {
         order: order._id,
         billNumber: `BILL-${String(idx + 1).padStart(4, '0')}`,
-        ...totals,
+        tableNumber: table ? table.tableNumber : '',
+        partySize: order.partySize,
+        items: calc.items,
+        subtotal: calc.subtotal,
+        taxableFood: calc.taxableFood,
+        taxableBeverage: calc.taxableBeverage,
+        foodTax: calc.foodTax,
+        beverageTax: calc.beverageTax,
+        serviceCharge: calc.serviceCharge,
+        discount: calc.discount,
+        discountPercent: calc.discountPercent,
+        discountReason: discountAmount > 0 ? 'Seeded loyalty discount' : '',
+        total: calc.total,
         paymentMethod: pickRandom(rng, paymentMethods),
         paymentStatus: 'paid',
         generatedBy: byRole.cashier._id,
@@ -454,14 +492,82 @@ export async function seedDatabase({ mongoUri = process.env.MONGO_URI } = {}) {
     const todayMidnight = new Date(now);
     todayMidnight.setHours(0, 0, 0, 0);
 
-    const shiftPayloads = staffDocs.map((member) => ({
-      staff: member._id,
-      date: todayMidnight,
-      startTime: '11:00',
-      endTime: '22:00',
-      zone: member.role === 'chef' ? 'Kitchen' : member.role === 'cashier' ? 'Counter' : 'Main Hall',
-      status: 'scheduled',
-    }));
+    const shiftPayloads = [];
+    const zoneForRole = (role) =>
+      role === 'chef' ? 'Kitchen' : role === 'cashier' ? 'Counter' : 'Main Hall';
+
+    // 30 days of past shifts (present, late, absent, leave)
+    for (let offset = -30; offset <= -1; offset += 1) {
+      const shiftDay = addDays(todayMidnight, offset);
+      for (const member of staffDocs) {
+        const { date, startAt, endAt } = buildTimes(shiftDay, '11:00', '22:00');
+        const roll = rng();
+
+        let status = 'present';
+        let checkIn = null;
+        let checkOut = null;
+        let lateMinutes = 0;
+        let workedMinutes = 0;
+        let notes = '';
+
+        if (roll < 0.08) {
+          status = 'absent';
+          notes = 'No show';
+        } else if (roll < 0.15) {
+          status = 'leave';
+          notes = 'Approved leave';
+        } else if (roll < 0.3) {
+          // Late arrival (15-35 mins past startAt)
+          lateMinutes = randomInt(rng, 15, 35);
+          checkIn = new Date(startAt.getTime() + lateMinutes * 60 * 1000);
+          checkOut = new Date(endAt.getTime());
+          workedMinutes = Math.round((checkOut.getTime() - checkIn.getTime()) / 60000);
+        } else {
+          // On-time / within grace
+          const earlyOrGrace = randomInt(rng, -10, 5);
+          checkIn = new Date(startAt.getTime() + earlyOrGrace * 60 * 1000);
+          checkOut = new Date(endAt.getTime());
+          workedMinutes = Math.round((checkOut.getTime() - checkIn.getTime()) / 60000);
+        }
+
+        shiftPayloads.push({
+          staff: member._id,
+          date,
+          startTime: '11:00',
+          endTime: '22:00',
+          startAt,
+          endAt,
+          zone: zoneForRole(member.role),
+          notes,
+          status,
+          checkIn,
+          checkOut,
+          lateMinutes,
+          workedMinutes,
+          autoClosed: false,
+          createdBy: byRole.admin._id,
+        });
+      }
+    }
+
+    // Today + next 7 days of scheduled shifts
+    for (let offset = 0; offset <= 7; offset += 1) {
+      const shiftDay = addDays(todayMidnight, offset);
+      for (const member of staffDocs) {
+        const { date, startAt, endAt } = buildTimes(shiftDay, '11:00', '22:00');
+        shiftPayloads.push({
+          staff: member._id,
+          date,
+          startTime: '11:00',
+          endTime: '22:00',
+          startAt,
+          endAt,
+          zone: zoneForRole(member.role),
+          status: 'scheduled',
+          createdBy: byRole.admin._id,
+        });
+      }
+    }
 
     const insertedShifts = await Shift.insertMany(shiftPayloads);
 
@@ -482,7 +588,7 @@ export async function seedDatabase({ mongoUri = process.env.MONGO_URI } = {}) {
   }
 }
 
-export { distributeOrderCountsAcross60Days, pickOrderTimeOnDay };
+export { distributeOrderCountsAcross12Weeks, pickOrderTimeOnDay };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   seedDatabase().catch((error) => {

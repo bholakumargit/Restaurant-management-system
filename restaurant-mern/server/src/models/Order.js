@@ -36,9 +36,39 @@ const orderItemSchema = new mongoose.Schema(
       enum: ORDER_ITEM_STATUSES,
       default: 'pending',
     },
+    seasonal: {
+      type: Boolean,
+      default: false,
+    },
+    note: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    voidReason: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     chef: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
+      default: null,
+    },
+    addedAt: {
+      type: Date,
+      default: Date.now,
+    },
+    startedAt: {
+      type: Date,
+      default: null,
+    },
+    readyAt: {
+      type: Date,
+      default: null,
+    },
+    servedAt: {
+      type: Date,
       default: null,
     },
   },
@@ -71,6 +101,11 @@ const orderSchema = new mongoose.Schema(
       enum: ORDER_STATUSES,
       default: 'open',
     },
+    cancelReason: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     seatedAt: {
       type: Date,
       default: Date.now,
@@ -86,6 +121,7 @@ const orderSchema = new mongoose.Schema(
 );
 
 orderSchema.index({ seatedAt: -1 });
+orderSchema.index({ settledAt: -1 });
 orderSchema.index({ status: 1 });
 
 const Order = mongoose.model('Order', orderSchema);

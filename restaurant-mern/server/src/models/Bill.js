@@ -3,6 +3,42 @@ import mongoose from 'mongoose';
 export const PAYMENT_METHODS = ['cash', 'card', 'upi', 'other'];
 export const PAYMENT_STATUSES = ['pending', 'paid', 'refunded', 'failed'];
 
+const billItemSnapshotSchema = new mongoose.Schema(
+  {
+    menuItem: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'MenuItem',
+      default: null,
+    },
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    category: {
+      type: String,
+      enum: ['food', 'beverage'],
+      required: true,
+    },
+    price: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+    quantity: {
+      type: Number,
+      required: true,
+      min: 1,
+    },
+    lineTotal: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+  },
+  { _id: false }
+);
+
 const billSchema = new mongoose.Schema(
   {
     order: {
@@ -17,10 +53,36 @@ const billSchema = new mongoose.Schema(
       unique: true,
       trim: true,
     },
+    tableNumber: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    partySize: {
+      type: Number,
+      min: 1,
+      default: 1,
+    },
+    items: {
+      type: [billItemSnapshotSchema],
+      default: [],
+    },
     subtotal: {
       type: Number,
       required: true,
       min: 0,
+    },
+    taxableFood: {
+      type: Number,
+      required: true,
+      min: 0,
+      default: 0,
+    },
+    taxableBeverage: {
+      type: Number,
+      required: true,
+      min: 0,
+      default: 0,
     },
     foodTax: {
       type: Number,
@@ -44,6 +106,17 @@ const billSchema = new mongoose.Schema(
       type: Number,
       min: 0,
       default: 0,
+    },
+    discountPercent: {
+      type: Number,
+      min: 0,
+      max: 100,
+      default: 0,
+    },
+    discountReason: {
+      type: String,
+      trim: true,
+      default: '',
     },
     total: {
       type: Number,
@@ -74,6 +147,8 @@ const billSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+billSchema.index({ paidAt: -1 });
 
 const Bill = mongoose.model('Bill', billSchema);
 
